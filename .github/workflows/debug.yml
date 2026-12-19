@@ -25,4 +25,9 @@ jobs:
           docker run --rm \
             -e ROOT_CONFLUENCE_URL=https://example.invalid/wiki -e SPACE_KEY=X -e ANCESTOR_ID=1 \
             -e USERNAME=x -e PASSWORD=x -e PUBLISHING_STRATEGY=APPEND_TO_ANCESTOR -e CONVERT_ONLY=true \
-            -v "$PWD/docs:/var/asciidoc-root-folder" "$IMAGE" || true
+            -e ASCIIDOC_BUILD_FOLDER=/build \
+            -v "$PWD/docs:/var/asciidoc-root-folder" -v "$PWD/out:/build" "$IMAGE" || true
+          echo "== build output =="
+          find out -type f | sort
+          echo "== first converted page =="
+          f=$(find out -type f \( -name '*.html' -o -name '*.xml' \) | head -1); echo "file: $f"; head -c 1500 "$f"
