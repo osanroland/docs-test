@@ -19,15 +19,16 @@ jobs:
         run: |
           docker run --rm --entrypoint sh "$IMAGE" -c 'cat "$(command -v publish.sh)"'
 
-      - name: Convert only (no upload), show output
+      - name: Variant A - flat file in the root folder
         run: |
-          mkdir -p out
+          rm -rf flat out && mkdir -p flat out
+          cp docs/feliratkozas/index.adoc flat/feliratkozas.adoc
           docker run --rm \
             -e ROOT_CONFLUENCE_URL=https://example.invalid/wiki -e SPACE_KEY=X -e ANCESTOR_ID=1 \
             -e USERNAME=x -e PASSWORD=x -e PUBLISHING_STRATEGY=APPEND_TO_ANCESTOR -e CONVERT_ONLY=true \
             -e ASCIIDOC_BUILD_FOLDER=/build \
-            -v "$PWD/docs:/var/asciidoc-root-folder" -v "$PWD/out:/build" "$IMAGE" || true
+            -v "$PWD/flat:/var/asciidoc-root-folder" -v "$PWD/out:/build" "$IMAGE" || true
           echo "== build output =="
-          find out -type f | sort
-          echo "== first converted page =="
-          f=$(find out -type f \( -name '*.html' -o -name '*.xml' \) | head -1); echo "file: $f"; head -c 1500 "$f"
+          find out -type f -not -path 'out/templates/*' | sort
+          f=$(find out -type f -not -path 'out/templates/*' \( -name '*.html' -o -name '*.xml' \) | head -1)
+          echo "file: $f"; [ -n "$f" ] && head -c 2500 "$f"; true
