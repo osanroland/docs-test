@@ -1,0 +1,242 @@
+= Feliratkozás hírlevélre egy űrlapon
+:toc:
+:icons: font
+
+NOTE: Ez egy kitalált mintadokumentum a publikálási lánc kipróbálásához. Valós rendszerre nem vonatkozik.
+
+== 1. Leírás
+
+A látogató egy weboldalon megadja az e-mail-címét, és feliratkozik a hírlevélre. A rendszer a címet elmenti, és megerősítő levelet küld. A feliratkozás a megerősítő linkre kattintás után válik érvényessé.
+
+== 2. Fogalmak
+
+[cols="1,3",options="header"]
+|===
+| Fogalom | Jelentés
+| Feliratkozó | Az a személy, aki megadta az e-mail-címét.
+| Lista | A feliratkozók gyűjteménye, amelyre a hírlevelet küldjük.
+| Megerősítés | A levélben kapott linkre kattintás, amely érvényesíti a feliratkozást.
+|===
+
+== 3. Forgatókönyvek
+
+=== S1. Sikeres feliratkozás
+
+A látogató érvényes címet ad meg, megerősíti, és bekerül az aktív feliratkozók közé.
+
+=== S2. Hibás e-mail-cím
+
+A látogató elgépeli a címet (pl. hiányzik a `@`). Az űrlap hibaüzenetet ad, mentés nem történik.
+
+=== S3. Már feliratkozott cím
+
+A cím már szerepel a listán. A rendszer nem hoz létre új sort, és nem küld második megerősítő levelet.
+
+== 4. Követelmények és jogosultságok
+
+* *Csomag:* az űrlapok használatához alap csomag szükséges. A feliratkozáshoz a látogatónak nem kell semmi.
+* *Jogosultság:* azt, hogy kinek van joga az űrlapokhoz, csak az admin állíthatja.
+
+== 5. Hogyan épül fel (C4)
+
+=== 5.1 Rendszerkörnyezet (L1)
+
+[plantuml,l1-kontextus,png]
+....
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam rectangle {
+  RoundCorner 8
+}
+skinparam rectangle<<person>> {
+  BackgroundColor #08427B
+  FontColor white
+}
+skinparam rectangle<<system>> {
+  BackgroundColor #1168BD
+  FontColor white
+}
+skinparam rectangle<<ext>> {
+  BackgroundColor #999999
+  FontColor white
+}
+hide stereotype
+
+rectangle "Látogató\n[Személy]" <<person>> as L
+rectangle "Hírlevél-rendszer\n[Szoftverrendszer]\nÖsszegyűjti és tárolja a feliratkozókat" <<system>> as S
+rectangle "E-mail szolgáltató\n[Külső rendszer]" <<ext>> as M
+
+L --> S : kitölti az űrlapot,\nmegerősíti a címét
+S --> M : megerősítő levelet küld
+M --> L : kézbesíti a levelet
+@enduml
+....
+
+=== 5.2 Konténerek (L2)
+
+[plantuml,l2-kontenerek,png]
+....
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam rectangle<<container>> {
+  BackgroundColor #438DD5
+  FontColor white
+}
+skinparam database {
+  BackgroundColor #438DD5
+  FontColor white
+}
+skinparam rectangle<<person>> {
+  BackgroundColor #08427B
+  FontColor white
+}
+skinparam rectangle<<ext>> {
+  BackgroundColor #999999
+  FontColor white
+}
+hide stereotype
+
+rectangle "Látogató" <<person>> as L
+rectangle "Űrlap oldal\n[Weboldal]" <<container>> as W
+rectangle "Feliratkozás API\n[PHP]" <<container>> as A
+database "Adatbázis\n[MySQL]" as D
+rectangle "E-mail szolgáltató" <<ext>> as M
+
+L --> W : megnyitja
+W --> A : POST /subscribe\n[HTTPS, JSON]
+A --> D : menti a feliratkozót
+A --> M : megerősítő levél
+@enduml
+....
+
+=== 5.3 Komponensek (L3)
+
+[plantuml,l3-komponensek,png]
+....
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam rectangle<<component>> {
+  BackgroundColor #85BBF0
+  FontColor black
+}
+skinparam database {
+  BackgroundColor #438DD5
+  FontColor white
+}
+hide stereotype
+
+rectangle "Feliratkozás API" #line.dashed {
+  rectangle "SubscribeAction\n//fogadja a kérést//" <<component>> as C1
+  rectangle "SubscribeService\n//validál, ment, levelet kér//" <<component>> as C2
+  rectangle "SubscriberRepository\n//adatbázis-hozzáférés//" <<component>> as C3
+  rectangle "ConfirmationMailer\n//megerősítő levél//" <<component>> as C4
+}
+database "Adatbázis" as D
+
+C1 --> C2
+C2 --> C3
+C2 --> C4
+C3 --> D
+@enduml
+....
+
+== 6. Folyamatok
+
+=== 6.1 Sikeres feliratkozás (S1)
+
+[plantuml,folyamat-s1,png]
+....
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+actor Látogató as L
+participant "Űrlap" as F
+participant "SubscribeAction" as A
+participant "SubscribeService" as S
+database "Adatbázis" as D
+participant "ConfirmationMailer" as M
+
+L -> F : megadja az e-mail-címet
+F -> A : POST /subscribe
+A -> S : subscribe(email)
+S -> D : keresi a címet
+D --> S : nincs ilyen
+S -> D : menti (függőben)
+S -> M : megerősítő levelet kér
+M --> L : levél a megerősítő linkkel
+L -> A : rákattint a linkre
+A -> S : confirm(token)
+S -> D : aktívra állítja
+A --> L : köszönő oldal
+@enduml
+....
+
+== 7. Adatmodell
+
+[plantuml,adatmodell,png]
+....
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide circle
+entity "feliratkozo" as F {
+  * id : int <<PK>>
+  --
+  * email : varchar
+  * allapot : tinyint
+  * token : varchar
+  * letrehozva : datetime
+  lista_id : int <<FK>>
+}
+entity "lista" as L {
+  * id : int <<PK>>
+  --
+  * nev : varchar
+}
+L ||--o{ F : tartalmaz
+@enduml
+....
+
+== 8. Egyéb technikai információk
+
+=== 8.1 Kapcsolódó funkciók
+
+Az űrlap szerkesztője és a levélküldés külön dokumentumban szerepel.
+
+=== 8.2 Működési részletek
+
+* A megerősítő link 48 óráig érvényes.
+* Az e-mail-cím egyediségét kis- és nagybetűk megkülönböztetése nélkül ellenőrizzük.
+
+=== 8.3 Ismert hiányosságok
+
+* Egyes e-mail szolgáltatók a megerősítő levelet a spam mappába teszik.
+
+=== 8.4 Nyitott kérdések
+
+* Kell-e korlátozni, hány feliratkozás indulhat ugyanarról az IP-címről óránként?
+
+== 9. Tesztelés (happy path)
+
+=== 9.1 Mit kell beállítani, és hol
+
+[cols="2,3",options="header"]
+|===
+| Mit | Hol
+| Lista | A listák között (`lista`)
+| Űrlap | Az űrlapok között, a listához rendelve
+|===
+
+=== 9.2 A menet
+
+. Nyisd meg az űrlap oldalát.
+. Írj be egy érvényes e-mail-címet, és küldd el.
+. Nyisd meg a megerősítő levelet, és kattints a linkre.
+
+=== 9.3 Mit kell látni a végén
+
+* A látogató a köszönő oldalt látja.
+* Az adminnál a feliratkozó aktív állapotban szerepel a listán.

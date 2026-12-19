@@ -1,0 +1,44 @@
+name: publish-docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/publish-docs.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-docs
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: confluencepublisher/confluence-publisher:0.28.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docs found
+        run: find docs -type f | sort
+
+      - name: Publisher image settings
+        run: |
+          docker pull "$IMAGE"
+          docker inspect "$IMAGE" --format 'Env={{json .Config.Env}}{{"\n"}}Entrypoint={{json .Config.Entrypoint}}{{"\n"}}Cmd={{json .Config.Cmd}}{{"\n"}}Volumes={{json .Config.Volumes}}'
+
+      - name: Publish to Confluence
+        env:
+          ROOT_CONFLUENCE_URL: ${{ secrets.CONFLUENCE_URL }}
+          SPACE_KEY: ${{ secrets.CONFLUENCE_SPACE_KEY }}
+          ANCESTOR_ID: ${{ secrets.CONFLUENCE_ANCESTOR_ID }}
+          USERNAME: ${{ secrets.CONFLUENCE_USER }}
+          PASSWORD: ${{ secrets.CONFLUENCE_TOKEN }}
+          PUBLISHING_STRATEGY: APPEND_TO_ANCESTOR
+        run: |
+          docker run --rm \
+            -e ROOT_CONFLUENCE_URL -e SPACE_KEY -e ANCESTOR_ID \
+            -e USERNAME -e PASSWORD -e PUBLISHING_STRATEGY \
+            -v "$PWD/docs:/var/asciidoc-root-folder" \
+            "$IMAGE"
