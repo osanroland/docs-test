@@ -20,13 +20,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Docs found
-        run: find docs -type f | sort
-
-      - name: Publisher image settings
+      - name: Flatten docs for the publisher
+        # A publisher a gyökérmappa .adoc fájljait veszi oldalnak, az almappák index.adoc-ját nem.
+        # docs/<modul>/<use case>/index.adoc  ->  build-docs/<modul>-<use case>.adoc
         run: |
-          docker pull "$IMAGE"
-          docker inspect "$IMAGE" --format 'Env={{json .Config.Env}}{{"\n"}}Entrypoint={{json .Config.Entrypoint}}{{"\n"}}Cmd={{json .Config.Cmd}}{{"\n"}}Volumes={{json .Config.Volumes}}'
+          mkdir -p build-docs
+          find docs -name index.adoc | sort | while read -r f; do
+            name=$(dirname "$f" | sed 's#^docs/##; s#/#-#g')
+            cp "$f" "build-docs/$name.adoc"
+            echo "$f -> build-docs/$name.adoc"
+          done
 
       - name: Publish to Confluence
         env:
@@ -40,5 +43,5 @@ jobs:
           docker run --rm \
             -e ROOT_CONFLUENCE_URL -e SPACE_KEY -e ANCESTOR_ID \
             -e USERNAME -e PASSWORD -e PUBLISHING_STRATEGY \
-            -v "$PWD/docs:/var/asciidoc-root-folder" \
+            -v "$PWD/build-docs:/var/asciidoc-root-folder" \
             "$IMAGE"
