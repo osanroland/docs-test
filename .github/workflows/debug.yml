@@ -1,0 +1,28 @@
+name: debug-publisher
+
+on:
+  workflow_dispatch:
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: confluencepublisher/confluence-publisher:0.28.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: What the container sees
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/docs:/var/asciidoc-root-folder" "$IMAGE" -c 'ls -laR /var/asciidoc-root-folder'
+
+      - name: Entry script
+        run: |
+          docker run --rm --entrypoint sh "$IMAGE" -c 'cat "$(command -v publish.sh)"'
+
+      - name: Convert only (no upload), show output
+        run: |
+          mkdir -p out
+          docker run --rm \
+            -e ROOT_CONFLUENCE_URL=https://example.invalid/wiki -e SPACE_KEY=X -e ANCESTOR_ID=1 \
+            -e USERNAME=x -e PASSWORD=x -e PUBLISHING_STRATEGY=APPEND_TO_ANCESTOR -e CONVERT_ONLY=true \
+            -v "$PWD/docs:/var/asciidoc-root-folder" "$IMAGE" || true
