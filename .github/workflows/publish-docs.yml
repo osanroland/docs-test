@@ -22,13 +22,18 @@ jobs:
 
       - name: Flatten docs for the publisher
         # A publisher a gyökérmappa .adoc fájljait veszi oldalnak, az almappák index.adoc-ját nem.
-        # docs/<modul>/<use case>/index.adoc  ->  build-docs/<modul>-<use case>.adoc
+        # docs/<modul>/<use case>/index.adoc  ->  build-docs/<modul>-<use case>.adoc (+ images/)
         run: |
           mkdir -p build-docs
           find docs -name index.adoc | sort | while read -r f; do
             name=$(dirname "$f" | sed 's#^docs/##; s#/#-#g')
             cp "$f" "build-docs/$name.adoc"
             echo "$f -> build-docs/$name.adoc"
+            # A képek közös images/ mappába kerülnek, a fájlnevek ezért legyenek egyediek
+            if [ -d "$(dirname "$f")/images" ]; then
+              mkdir -p build-docs/images
+              cp -r "$(dirname "$f")/images/." build-docs/images/
+            fi
           done
 
       - name: Publish to Confluence

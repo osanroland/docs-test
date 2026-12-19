@@ -6,7 +6,7 @@ NOTE: Ez egy kitalált mintadokumentum a publikálási lánc kipróbálásához.
 
 == 1. Leírás
 
-A látogató egy weboldalon megadja az e-mail-címét, és feliratkozik a hírlevélre. A rendszer a címet elmenti, és megerősítő levelet küld. A feliratkozás a megerősítő linkre kattintás után válik érvényessé.
+A látogató egy weboldalon megadja az e-mail-címét, és feliratkozik a hírlevélre. (Frissítési próba: ez a mondat a második kiadásban került be.) A rendszer a címet elmenti, és megerősítő levelet küld. A feliratkozás a megerősítő linkre kattintás után válik érvényessé.
 
 == 2. Fogalmak
 

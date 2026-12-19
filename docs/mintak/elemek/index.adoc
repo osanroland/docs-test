@@ -1,0 +1,177 @@
+= AsciiDoc elemek tára
+:toc:
+:icons: font
+:experimental:
+
+NOTE: Mintadokumentum a Confluence-megjelenítés ellenőrzéséhez. Minden gyakori AsciiDoc-elem szerepel benne.
+
+== 1. Szöveg formázása
+
+Ez egy bekezdés *félkövér*, _dőlt_, `egybetűközű`, #kiemelt# szöveggel, H~2~O alsó és x^2^ felső indexszel. Van benne külső hivatkozás: https://asciidoc.org[AsciiDoc oldal], és belső hivatkozás a <<tablazatok,táblázatok fejezetre>>.
+
+Egy második bekezdés, benne lábjegyzettel.footnote:[Ez a lábjegyzet szövege.] Utána a mondat folytatódik.
+
+Billentyű: kbd:[Ctrl+S], gomb: btn:[Mentés], menü: menu:Fájl[Mentés másként].
+
+'''
+
+== 2. Listák
+
+=== 2.1 Felsorolás (több szinten)
+
+* Első elem
+** Beágyazott elem
+*** Még mélyebb elem
+* Második elem
+* Harmadik elem
+
+=== 2.2 Számozott lista
+
+. Első lépés
+. Második lépés
+.. Al-lépés
+.. Másik al-lépés
+. Harmadik lépés
+
+=== 2.3 Jelölőnégyzetes lista
+
+* [x] Kész feladat
+* [ ] Nyitott feladat
+
+=== 2.4 Fogalomlista
+
+Feliratkozó:: Az a személy, aki megadta az e-mail-címét.
+Lista:: A feliratkozók gyűjteménye.
+
+== 3. Figyelmeztető blokkok
+
+NOTE: Megjegyzés (NOTE).
+
+TIP: Tipp (TIP).
+
+IMPORTANT: Fontos (IMPORTANT).
+
+WARNING: Figyelmeztetés (WARNING).
+
+CAUTION: Vigyázat (CAUTION).
+
+[[tablazatok]]
+== 4. Táblázatok
+
+=== 4.1 Egyszerű táblázat fejléccel
+
+[cols="1,2,1",options="header"]
+|===
+| Név | Leírás | Állapot
+| Alfa | Az első elem | aktív
+| Béta | A második elem | inaktív
+| Gamma | A harmadik elem | aktív
+|===
+
+=== 4.2 Igazítás és összevont cellák
+
+[cols="2,1,1",options="header"]
+|===
+| Megnevezés | Mennyiség | Összeg
+| Tétel egy | >1 | >1 200
+| Tétel kettő | >12 | >34 500
+3+^| Az összegek forintban értendők
+.2+| Kétsoros cella | 1 | 2
+| 3 | 4
+|===
+
+=== 4.3 Cellában lista és kód
+
+[cols="1,2",options="header"]
+|===
+| Mező | Megjegyzés
+| `email` a|
+* kötelező
+* egyedi listánként
+| `allapot` | `0` függőben, `1` aktív
+|===
+
+== 5. Kód
+
+=== 5.1 SQL
+
+[source,sql]
+----
+SELECT f.email, f.allapot
+FROM feliratkozo f
+WHERE f.lista_id = 106
+  AND f.allapot = 1
+ORDER BY f.letrehozva DESC;
+----
+
+=== 5.2 PHP
+
+[source,php]
+----
+public function subscribe(string $email): void
+{
+    if ($this->repository->exists($email)) {
+        return;
+    }
+    $this->repository->save($email);
+}
+----
+
+=== 5.3 JSON
+
+[source,json]
+----
+{
+  "email": "minta@example.com",
+  "lista": 106
+}
+----
+
+=== 5.4 Szó szerinti blokk
+
+....
+Ez egy szó szerinti blokk,
+a sorok így maradnak.
+....
+
+== 6. Idézet, oldalsáv, példa
+
+[quote, Minta Szerző, Minta Könyv]
+____
+Ez egy idézet. Két sorból áll,
+és a forrása meg van adva.
+____
+
+.Oldalsáv címe
+****
+Az oldalsáv mellékes, kiegészítő információt tartalmaz.
+****
+
+.Példa címe
+====
+Ez egy példa-blokk.
+====
+
+== 7. Kép
+
+.Minta ábra (a feliratkozás konténerei)
+image::images/elemek-minta-abra.png[Minta ábra,300]
+
+== 8. Összecsukható rész
+
+[%collapsible]
+.Kattints a megnyitáshoz
+====
+Ez a szöveg alapból el van rejtve.
+====
+
+== 9. Diagram
+
+[plantuml,elemek-szekvencia,png]
+....
+@startuml
+skinparam shadowing false
+Alice -> Bob : kérés
+Bob --> Alice : válasz (ő, ű, é)
+@enduml
+....
